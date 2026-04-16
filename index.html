@@ -1,0 +1,2464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>AN\</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f1f5f9;
+      min-height: 100vh;
+      max-width: 448px;
+      margin: 0 auto;
+      overflow-x: hidden;
+    }
+    
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 10, 30, 0.55);
+      z-index: 100;
+      backdrop-filter: blur(2px);
+      animation: fadeIn 0.2s ease;
+    }
+    .overlay.active { display: flex; align-items: flex-end; justify-content: center; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .sheet {
+      background: white;
+      border-radius: 24px 24px 0 0;
+      width: 100%;
+      max-width: 448px;
+      padding: 0 0 40px;
+      animation: slideUp 0.3s cubic-bezier(0.34,1.56,0.64,1);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+    .sheet-handle {
+      width: 40px; height: 4px;
+      background: #e2e8f0;
+      border-radius: 4px;
+      margin: 12px auto 0;
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 20px 0;
+    }
+    .sheet-title { font-size: 20px; font-weight: 700; color: #1e293b; }
+    .close-btn {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: #f1f5f9;
+      border: none;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; color: #64748b;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 100px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1e293b;
+      color: white;
+      padding: 12px 24px;
+      border-radius: 100px;
+      font-size: 14px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s ease;
+      z-index: 999;
+      white-space: nowrap;
+      max-width: 90vw;
+      text-align: center;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      background: white;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .menu-btn {
+      background: none; border: none; cursor: pointer; padding: 6px;
+      border-radius: 8px;
+      transition: background 0.2s;
+    }
+    .menu-btn:active { background: #f1f5f9; }
+    .menu-icon { width: 24px; height: 18px; display: flex; flex-direction: column; justify-content: space-between; }
+    .menu-icon span { display: block; height: 2px; background: #334155; border-radius: 2px; transition: all 0.3s; }
+    .menu-btn.open .menu-icon span:nth-child(1) { transform: rotate(45deg) translateY(8px); }
+    .menu-btn.open .menu-icon span:nth-child(2) { opacity: 0; transform: scaleX(0); }
+    .menu-btn.open .menu-icon span:nth-child(3) { transform: rotate(-45deg) translateY(-8px); }
+
+    .logo { font-size: 22px; font-weight: 800; color: #7c3aed; letter-spacing: -0.5px; }
+    .header-right { display: flex; align-items: center; gap: 10px; }
+    .notification-btn {
+      position: relative; background: none; border: none; cursor: pointer; padding: 6px;
+      border-radius: 8px; transition: background 0.2s;
+    }
+    .notification-btn:active { background: #f1f5f9; }
+    .notification-dot {
+      position: absolute; top: 4px; right: 4px;
+      width: 9px; height: 9px;
+      background: #ef4444; border-radius: 50%; border: 2px solid white;
+    }
+    .notification-dot.hidden { display: none; }
+    .avatar-btn {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: #1e293b; border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 0.2s;
+    }
+    .avatar-btn:active { transform: scale(0.93); }
+
+    .main {
+      padding: 16px;
+      padding-bottom: 120px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .balance-card {
+      position: relative;
+      border-radius: 24px;
+      padding: 20px;
+      overflow: hidden;
+      background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 55%, #6d28d9 100%);
+    }
+    .deco1 {
+      position: absolute; bottom: -64px; left: -64px;
+      width: 192px; height: 192px; border-radius: 50%;
+      background: rgba(167,139,250,0.2); pointer-events: none;
+    }
+    .deco2 {
+      position: absolute; top: -32px; right: -32px;
+      width: 128px; height: 128px; border-radius: 50%;
+      background: rgba(192,132,252,0.1); pointer-events: none;
+    }
+    .online-row { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+    .online-badge { display: flex; align-items: center; gap: 6px; }
+    .online-dot { width: 8px; height: 8px; background: #34d399; border-radius: 50%; animation: pulse 2s infinite; }
+    @keyframes pulse {
+      0%,100% { box-shadow: 0 0 0 0 rgba(52,211,153,0.4); }
+      50% { box-shadow: 0 0 0 6px rgba(52,211,153,0); }
+    }
+    .online-text { color: #34d399; font-size: 14px; font-weight: 500; }
+
+    .user-greeting { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; position: relative; z-index: 1; }
+    .user-avatar {
+      width: 56px; height: 56px; border-radius: 50%;
+      background: #1e293b; border: 4px solid #334155;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .greeting-text { color: white; font-size: 20px; font-weight: 600; }
+
+    .balance-section { margin-bottom: 16px; position: relative; z-index: 1; }
+    .balance-header { display: flex; align-items: flex-start; justify-content: space-between; }
+    .balance-label { color: rgba(255,255,255,0.8); font-size: 14px; margin-bottom: 4px; }
+    .balance-amount { display: flex; align-items: baseline; gap: 8px; }
+    .amount { color: white; font-size: 36px; font-weight: 700; transition: filter 0.3s; }
+    .amount.blurred { filter: blur(8px); user-select: none; }
+    .currency { color: rgba(255,255,255,0.8); font-size: 20px; }
+    .eye-btn { background: none; border: none; cursor: pointer; padding: 8px; }
+
+    .action-buttons { display: flex; gap: 12px; margin-bottom: 12px; position: relative; z-index: 1; }
+    .transactions-btn {
+      display: flex; align-items: center; gap: 8px;
+      background: white; border: none; border-radius: 12px;
+      padding: 12px 20px; font-weight: 500; color: #7c3aed;
+      cursor: pointer; font-size: 14px;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .transactions-btn:active { transform: scale(0.96); box-shadow: 0 0 0 3px rgba(124,58,237,0.2); }
+    .withdraw-btn {
+      flex: 1;
+      background: rgba(255,255,255,0.2);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 12px;
+      padding: 12px 20px;
+      font-weight: 500; color: white;
+      cursor: pointer; font-size: 14px;
+      transition: background 0.2s, transform 0.15s;
+    }
+    .withdraw-btn:active { background: rgba(255,255,255,0.3); transform: scale(0.97); }
+    .active-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.2); backdrop-filter: blur(8px);
+      border-radius: 20px; padding: 6px 12px;
+      position: relative; z-index: 1;
+    }
+    .active-dot { width: 8px; height: 8px; background: #34d399; border-radius: 50%; }
+    .active-text { color: #34d399; font-size: 14px; font-weight: 500; }
+
+    .actions-section { background: white; border-radius: 24px; padding: 20px; }
+    .actions-title { color: #1e293b; font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+    .actions-subtitle { color: #64748b; font-size: 14px; margin-bottom: 20px; }
+    .actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .action-card {
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 12px; padding: 24px;
+      border-radius: 16px; border: none; cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .action-card:active { transform: scale(0.95); }
+    .account-info-card { background: #f8fafc; border: 1px solid #e2e8f0; }
+    .account-icon {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: #f1f5f9; border: 1px solid #e2e8f0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .action-card-text { font-weight: 600; font-size: 14px; }
+    .account-info-card .action-card-text { color: #1e293b; }
+    .activate-card { background: linear-gradient(135deg, #a78bfa 0%, #8b5cf6 100%); }
+    .activate-card .action-card-text { color: #4c1d95; }
+    .activate-card:active { box-shadow: 0 0 0 4px rgba(139,92,246,0.3); }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      max-width: 448px; margin: 0 auto;
+      background: white; border-top: 1px solid #e2e8f0;
+      padding: 12px 24px;
+    }
+    .nav-items { display: flex; justify-content: space-between; }
+    .nav-item {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      background: none; border: none; cursor: pointer; color: #94a3b8;
+      padding: 6px 12px; border-radius: 12px;
+      transition: color 0.2s, background 0.2s;
+    }
+    .nav-item.active { color: #7c3aed; }
+    .nav-item:not(.active):active { background: #f8fafc; }
+    .nav-text { font-size: 12px; font-weight: 500; }
+    .home-indicator { display: flex; justify-content: center; margin-top: 10px; }
+    .indicator-bar { width: 128px; height: 4px; background: #e2e8f0; border-radius: 4px; }
+
+    svg { width: 24px; height: 24px; }
+    .small-icon { width: 16px; height: 16px; }
+    .large-icon { width: 32px; height: 32px; }
+
+    .page-view {
+      display: none;
+      padding: 16px;
+      padding-bottom: 120px;
+      flex-direction: column;
+      gap: 16px;
+      animation: fadeSlide 0.3s ease;
+    }
+    .page-view.active { display: flex; }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateX(16px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    .page-card { background: white; border-radius: 20px; padding: 20px; }
+    .page-card-title { font-size: 18px; font-weight: 700; color: #1e293b; margin-bottom: 4px; }
+    .page-card-sub { font-size: 14px; color: #64748b; margin-bottom: 16px; }
+
+    .row { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid #f1f5f9; }
+    .row:last-child { border-bottom: none; }
+    .row-label { font-size: 14px; color: #64748b; }
+    .row-value { font-size: 14px; font-weight: 600; color: #1e293b; }
+
+    .tx-item {
+      display: flex; align-items: center; gap: 14px;
+      padding: 14px 0; border-bottom: 1px solid #f8fafc;
+    }
+    .tx-item:last-child { border-bottom: none; }
+    .tx-icon {
+      width: 44px; height: 44px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .tx-icon.income  { background: #dcfce7; }
+    .tx-icon.expense { background: #fef2f2; }
+    .tx-icon.pending { background: #fffbeb; }
+    .tx-info { flex: 1; }
+    .tx-name { font-size: 15px; font-weight: 600; color: #1e293b; }
+    .tx-date { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+    .tx-amount { font-size: 15px; font-weight: 700; }
+    .tx-amount.income  { color: #16a34a; }
+    .tx-amount.withdraw { color: #dc2626; }
+    .tx-amount.pending { color: #d97706; }
+
+    .form-group { margin-bottom: 16px; }
+    .form-label { font-size: 13px; font-weight: 600; color: #64748b; margin-bottom: 6px; display: block; }
+    .form-input {
+      width: 100%; padding: 14px 16px; border-radius: 12px;
+      border: 1.5px solid #e2e8f0; font-size: 15px;
+      background: #f8fafc; outline: none;
+      transition: border-color 0.2s;
+    }
+    .form-input:focus { border-color: #7c3aed; background: white; }
+    .form-input::placeholder { color: #cbd5e1; }
+    .btn-primary {
+      width: 100%; padding: 16px; background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+      border: none; border-radius: 14px; color: white; font-size: 15px;
+      font-weight: 600; cursor: pointer; transition: transform 0.15s, box-shadow 0.2s;
+    }
+    .btn-primary:active { transform: scale(0.98); box-shadow: 0 0 0 4px rgba(124,58,237,0.25); }
+
+    .card-visual {
+      border-radius: 20px;
+      padding: 24px;
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      color: white;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .card-visual::before {
+      content: '';
+      position: absolute;
+      width: 180px; height: 180px;
+      border-radius: 50%;
+      background: rgba(124,58,237,0.25);
+      bottom: -60px; right: -40px;
+    }
+    .card-chip { width: 38px; height: 28px; background: #f59e0b; border-radius: 6px; margin-bottom: 20px; }
+    .card-number { font-size: 17px; font-weight: 600; letter-spacing: 2px; margin-bottom: 16px; }
+    .card-row { display: flex; justify-content: space-between; align-items: flex-end; }
+    .card-holder-label { font-size: 11px; color: rgba(255,255,255,0.5); margin-bottom: 2px; }
+    .card-holder-name { font-size: 14px; font-weight: 600; }
+    .card-exp-label { font-size: 11px; color: rgba(255,255,255,0.5); margin-bottom: 2px; }
+    .card-exp-val { font-size: 14px; font-weight: 600; }
+    .card-brand { font-size: 22px; font-weight: 800; letter-spacing: -1px; color: #a78bfa; }
+
+    .profile-avatar-wrap { display: flex; flex-direction: column; align-items: center; padding: 24px 0 16px; }
+    .profile-avatar {
+      width: 80px; height: 80px; border-radius: 50%;
+      background: linear-gradient(135deg,#8b5cf6,#7c3aed);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 12px; border: 4px solid #ede9fe;
+    }
+    .profile-name { font-size: 22px; font-weight: 700; color: #1e293b; }
+    .profile-email { font-size: 14px; color: #64748b; margin-top: 2px; }
+    .badge-green {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: #dcfce7; color: #16a34a; font-size: 12px;
+      font-weight: 600; padding: 4px 10px; border-radius: 100px;
+      margin-top: 8px;
+    }
+
+    .menu-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(15,10,30,0.45);
+      z-index: 200;
+      animation: fadeIn 0.2s ease;
+    }
+    .menu-overlay.active { display: block; }
+    .menu-drawer {
+      position: fixed; top: 0; left: 0; bottom: 0;
+      width: 280px;
+      background: white; z-index: 201;
+      padding: 0;
+      animation: slideRight 0.3s cubic-bezier(0.34,1.2,0.64,1);
+      display: flex; flex-direction: column;
+    }
+    @keyframes slideRight {
+      from { transform: translateX(-100%); }
+      to   { transform: translateX(0); }
+    }
+    .drawer-top {
+      background: linear-gradient(135deg,#8b5cf6,#7c3aed);
+      padding: 50px 24px 28px;
+    }
+    .drawer-avatar {
+      width: 60px; height: 60px; border-radius: 50%;
+      background: rgba(255,255,255,0.2); border: 3px solid rgba(255,255,255,0.3);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 12px;
+    }
+    .drawer-name { font-size: 18px; font-weight: 700; color: white; }
+    .drawer-email { font-size: 13px; color: rgba(255,255,255,0.7); margin-top: 2px; }
+    .drawer-links { flex: 1; padding: 16px 0; }
+    .drawer-link {
+      display: flex; align-items: center; gap: 14px;
+      padding: 14px 24px; cursor: pointer;
+      font-size: 15px; font-weight: 500; color: #334155;
+      transition: background 0.15s, color 0.15s;
+      background: none; border: none; width: 100%; text-align: left;
+    }
+    .drawer-link:hover, .drawer-link:active { background: #f8fafc; color: #7c3aed; }
+    .drawer-link-icon { width: 38px; height: 38px; border-radius: 10px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; }
+    .drawer-footer { padding: 16px 24px; border-top: 1px solid #f1f5f9; }
+    .logout-btn {
+      display: flex; align-items: center; gap: 12px;
+      width: 100%; padding: 12px 16px; border-radius: 12px;
+      background: #fef2f2; border: none; cursor: pointer;
+      color: #ef4444; font-size: 15px; font-weight: 600;
+      transition: background 0.2s;
+    }
+    .logout-btn:active { background: #fee2e2; }
+
+    .notif-item {
+      display: flex; gap: 14px; align-items: flex-start;
+      padding: 16px 20px; border-bottom: 1px solid #f8fafc;
+    }
+    .notif-item:last-child { border-bottom: none; }
+    .notif-icon {
+      width: 40px; height: 40px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .notif-icon.info  { background: #ede9fe; }
+    .notif-icon.warn  { background: #fffbeb; }
+    .notif-icon.success { background: #dcfce7; }
+    .notif-title { font-size: 14px; font-weight: 600; color: #1e293b; }
+    .notif-body  { font-size: 13px; color: #64748b; margin-top: 2px; line-height: 1.4; }
+    .notif-time  { font-size: 11px; color: #cbd5e1; margin-top: 4px; }
+
+    .bank-list { display: flex; flex-direction: column; gap: 12px; }
+    .bank-btn {
+      display: flex; align-items: center; gap: 14px;
+      padding: 16px; background: #f8fafc;
+      border: 1.5px solid #e2e8f0; border-radius: 14px;
+      cursor: pointer; transition: border-color 0.2s, background 0.2s;
+      font-size: 15px; font-weight: 600; color: #1e293b;
+    }
+    .bank-btn:active { border-color: #8b5cf6; background: #faf5ff; }
+    .bank-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .step-indicator {
+      display: flex; gap: 6px; margin-bottom: 20px;
+    }
+    .step-dot {
+      height: 4px; flex: 1; border-radius: 4px; background: #e2e8f0;
+    }
+    .step-dot.done { background: #7c3aed; }
+
+    .activate-inner { padding: 24px 20px; }
+    .activate-icon {
+      width: 70px; height: 70px; border-radius: 50%;
+      background: linear-gradient(135deg,#a78bfa,#7c3aed);
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 16px;
+    }
+    .activate-title { font-size: 22px; font-weight: 700; color: #1e293b; text-align: center; margin-bottom: 8px; }
+    .activate-sub { font-size: 14px; color: #64748b; text-align: center; line-height: 1.6; margin-bottom: 24px; }
+    .activate-progress {
+      width: 100%; height: 8px; background: #f1f5f9; border-radius: 8px;
+      overflow: hidden; margin-bottom: 20px;
+    }
+    .activate-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg,#8b5cf6,#7c3aed);
+      border-radius: 8px;
+      transition: width 0.5s ease;
+    }
+    .feature-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
+    .feature-row { display: flex; align-items: center; gap: 12px; }
+    .feature-check {
+      width: 24px; height: 24px; border-radius: 50%;
+      background: #ede9fe; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; font-size: 12px; color: #7c3aed;
+    }
+    .feature-text { font-size: 14px; color: #334155; font-weight: 500; }
+
+    /* Language Switcher Styles */
+    .lang-switcher {
+      position: fixed;
+      bottom: 351px;
+      right: 15px;
+      z-index: 150;
+    }
+    .lang-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 15px rgba(124, 58, 237, 0.3);
+      transition: transform 0.2s, box-shadow 0.2s;
+      color: white;
+      font-size: 18px;
+    }
+    .lang-btn:active {
+      transform: scale(0.95);
+    }
+    .lang-dropdown {
+      display: none;
+      position: absolute;
+      bottom: 56px;
+      right: 0;
+      background: white;
+      border-radius: 14px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+      min-width: 160px;
+      overflow: hidden;
+      animation: fadeSlideUp 0.2s ease;
+    }
+    .lang-dropdown.active {
+      display: block;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .lang-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #334155;
+      cursor: pointer;
+      transition: background 0.15s;
+      border: none;
+      background: none;
+      width: 100%;
+      text-align: left;
+    }
+    .lang-option:hover, .lang-option:active {
+      background: #f8fafc;
+    }
+    .lang-option.selected {
+      background: #ede9fe;
+      color: #7c3aed;
+    }
+    .lang-flag {
+      font-size: 18px;
+    }
+
+    .filter-chip {
+      padding:6px 16px; border-radius:100px; border:1.5px solid #e2e8f0;
+      background:white; font-size:13px; font-weight:600; color:#64748b; cursor:pointer;
+      white-space:nowrap; transition: all 0.2s;
+    }
+    .filter-chip.active-chip { background:#7c3aed; color:white; border-color:#7c3aed; }
+
+    .settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 0;
+      border-bottom: 1px solid #f1f5f9;
+      cursor: pointer;
+    }
+    .settings-row:last-child { border-bottom: none; }
+    .settings-row-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .settings-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .settings-label {
+      font-size: 15px;
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    .sheet-content { padding: 24px 20px; }
+    
+    .loading-screen {
+      display: none;
+      text-align: center;
+      padding: 40px 20px;
+    }
+    .loading-screen.active { display: block; }
+    
+    .spinner {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 20px;
+      border: 4px solid #f1f5f9;
+      border-top-color: #7c3aed;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .success-screen {
+      display: none;
+      text-align: center;
+      padding: 40px 20px;
+    }
+    .success-screen.active { display: block; }
+
+    .success-icon {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 20px;
+      background: #dcfce7;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #16a34a;
+      font-size: 32px;
+    }
+
+    .success-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #16a34a;
+      margin-bottom: 8px;
+    }
+
+    .success-text {
+      font-size: 14px;
+      color: #64748b;
+      margin-bottom: 24px;
+      line-height: 1.6;
+    }
+
+    .contact-link {
+      color: #7c3aed;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .error-message {
+      color: #ef4444;
+      font-size: 13px;
+      margin-top: 8px;
+      display: none;
+      text-align: center;
+    }
+    .error-message.show { display: block; }
+  </style>
+</head>
+<body>
+<!-- Language Switcher -->
+<div class="lang-switcher">
+  <div class="lang-dropdown" id="langDropdown">
+    <button class="lang-option" data-lang="en" onclick="setLanguage('en')">
+      <span class="lang-flag">🇺🇸</span> English
+    </button>
+    <button class="lang-option" data-lang="es" onclick="setLanguage('es')">
+      <span class="lang-flag">🇪🇸</span> Español
+    </button>
+    <button class="lang-option" data-lang="fr" onclick="setLanguage('fr')">
+      <span class="lang-flag">🇫🇷</span> Français
+    </button>
+    <button class="lang-option" data-lang="de" onclick="setLanguage('de')">
+      <span class="lang-flag">🇩🇪</span> Deutsch
+    </button>
+    <button class="lang-option" data-lang="zh" onclick="setLanguage('zh')">
+      <span class="lang-flag">🇨🇳</span> Chinese
+    </button>
+    <button class="lang-option" data-lang="ar" onclick="setLanguage('ar')">
+      <span class="lang-flag">🇸🇦</span> العربية
+    </button>
+    <button class="lang-option" data-lang="pt" onclick="setLanguage('pt')">
+      <span class="lang-flag">🇵🇹</span> Português
+    </button>
+    <button class="lang-option" data-lang="th" onclick="setLanguage('th')">
+      <span class="lang-flag">🇹🇭</span> ไทย
+    </button>
+  </div>
+  <button class="lang-btn" onclick="toggleLangDropdown()" title="Change Language">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="width:22px;height:22px;">
+      <circle cx="12" cy="12" r="10"></circle>
+      <line x1="2" y1="12" x2="22" y2="12"></line>
+      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+    </svg>
+  </button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="menu-overlay" id="menuOverlay" onclick="closeMenu()">
+  <div class="menu-drawer" onclick="event.stopPropagation()">
+    <div class="drawer-top">
+      <div class="drawer-avatar">
+        <svg fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24" style="width:28px;height:28px;">
+          <path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4M9 9v.01M9 12v.01M9 15v.01M9 18v.01"></path>
+        </svg>
+      </div>
+      <div class="drawer-name" data-i18n="greetingText">Hi, User</div>
+    </div>
+    <div class="drawer-links">
+      <button class="drawer-link" onclick="navTo('home'); closeMenu();">
+        <div class="drawer-link-icon">
+          <svg fill="none" stroke="#7c3aed" stroke-width="2" viewBox="0 0 24 24" style="width:18px;height:18px;">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+          </svg>
+        </div>
+        <span data-i18n="dashboard">Dashboard</span>
+      </button>
+      <button class="drawer-link" onclick="openSettings(); closeMenu();">
+        <div class="drawer-link-icon">
+          <svg fill="none" stroke="#7c3aed" stroke-width="2" viewBox="0 0 24 24" style="width:18px;height:18px;">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </div>
+        <span data-i18n="settings">Settings</span>
+      </button>
+    </div>
+    <div class="drawer-footer">
+      <button class="logout-btn" onclick="handleLogout()">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="width:20px;height:20px;">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+          <polyline points="16 17 21 12 16 7"></polyline>
+          <line x1="21" y1="12" x2="9" y2="12"></line>
+        </svg>
+        <span data-i18n="signOut">Sign Out</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="notifOverlay">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <span class="sheet-title" data-i18n="notifications">Notifications</span>
+      <button class="close-btn" onclick="closeOverlay('notifOverlay')">&#x2715;</button>
+    </div>
+    <div id="notifList" style="margin-top:12px;">
+      <div class="notif-item">
+        <div class="notif-icon info">
+          <svg fill="none" stroke="#7c3aed" stroke-width="2" viewBox="0 0 24 24" style="width:18px;height:18px;">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+        </div>
+        <div>
+          <div class="notif-title" data-i18n="notifTitle">Account information</div>
+          <div class="notif-body" data-i18n="notifBody">Activate your account for instant withdrawal.</div>
+          <div class="notif-time" data-i18n="justNow">Just now</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="txOverlay">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <span class="sheet-title" data-i18n="transactionsTitle">Transactions</span>
+      <button class="close-btn" onclick="closeOverlay('txOverlay')">&#x2715;</button>
+    </div>
+    <div style="padding: 12px 20px 0;">
+      <div style="display:flex;gap:8px;margin-bottom:16px;overflow-x:auto;padding-bottom:4px;">
+        <button class="filter-chip active-chip" data-i18n="all" onclick="filterTx(this,'all')">All</button>
+        <button class="filter-chip" data-i18n="income" onclick="filterTx(this,'income')">Income</button>
+        <button class="filter-chip" data-i18n="expense" onclick="filterTx(this,'expense')">Expense</button>
+        <button class="filter-chip" data-i18n="pending" onclick="filterTx(this,'pending')">Pending</button>
+      </div>
+      <div id="txList">
+        <div class="tx-item" data-type="income">
+          <div class="tx-icon income">
+            <svg fill="none" stroke="#16a34a" stroke-width="2" viewBox="0 0 24 24" style="width:20px;height:20px;">
+              <polyline points="17 11 12 6 7 11"></polyline><line x1="12" y1="6" x2="12" y2="18"></line>
+            </svg>
+          </div>
+          <div class="tx-info">
+            <div class="tx-name" data-i18n="deposit">Deposit</div>
+            <div class="tx-date">Mar 21, 2026</div>
+          </div>
+          <div class="tx-amount income">+$47,000.00</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="withdrawOverlay">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <span class="sheet-title" data-i18n="withdrawFunds">Withdraw Funds</span>
+      <button class="close-btn" onclick="closeOverlay('withdrawOverlay')">&#x2715;</button>
+    </div>
+    <div style="padding:20px;">
+      <div style="background:#f8fafc;border-radius:16px;padding:20px;margin-bottom:20px;text-align:center;">
+        <div style="font-size:12px;color:#64748b;font-weight:600;margin-bottom:4px;" data-i18n="availableBalanceLabel">AVAILABLE BALANCE</div>
+        <div style="font-size:32px;font-weight:800;color:#7c3aed;" id="wdBalance">$47,000.00</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" data-i18n="amount">Amount</label>
+        <input class="form-input" type="number" placeholder="0.00" id="wdAmount" oninput="validateWithdraw()" step="0.01" min="0">
+      </div>
+      <!-- Error message for insufficient balance -->
+      <p id="wdError" style="color:#ef4444;font-size:13px;text-align:center;margin-bottom:12px;display:none;font-weight:500;"></p>
+      <!-- Button that gets disabled if amount is invalid -->
+      <button class="btn-primary" id="wdBtn" onclick="processWithdraw()" data-i18n="continue" disabled style="opacity:0.5;cursor:not-allowed;">Continue</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="accountOverlay">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <span class="sheet-title" data-i18n="accountInfo">Account Info</span>
+      <button class="close-btn" onclick="closeOverlay('accountOverlay')">&#x2715;</button>
+    </div>
+    <div style="padding:0 20px 20px;">
+      <div style="display:flex;flex-direction:column;align-items:center;padding:24px 0 16px;">
+        <div style="width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#8b5cf6,#7c3aed);display:flex;align-items:center;justify-content:center;margin-bottom:10px;border:4px solid #ede9fe;">
+          <svg fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24" style="width:28px;height:28px;">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+        </div>
+        <div style="font-size:18px;font-weight:700;color:#1e293b;">User</div>
+        <div style="font-size:13px;color:#64748b;margin-top:2px;" data-i18n="personalAccount">Personal Account</div>
+        <span class="badge-green">
+          <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" style="width:12px;height:12px;">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          <span data-i18n="verified">Verified</span>
+        </span>
+      </div>
+      <div class="row">
+        <span class="row" id="btcAddress">bc1qnz768mlq6zltvx4qdkhg9qp06rdcx73s27u0aj</span>
+      </div>
+      <div style="margin-top:16px;">
+        <button class="btn-primary" onclick="copyAddress()" data-i18n="copyAddress">Copy Address</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="activateOverlay">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <span class="sheet-title" data-i18n="accountActivation">Account Activation</span>
+      <button class="close-btn" onclick="closeActivation()">&#x2715;</button>
+    </div>
+
+    <!-- INPUT SCREEN -->
+    <div class="activate-inner" id="inputScreen">
+      <div class="activate-icon">
+        <svg fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24" style="width:32px;height:32px;">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+        </svg>
+      </div>
+
+      <h2 class="activate-title" data-i18n="unlockAccount">Unlock Account</h2>
+
+      <p class="activate-sub" data-i18n="activateDesc2">Input an authorization code which can be found on barcode cards to unlock your withdrawal access.</p>
+
+             <form id="activationForm" onsubmit="handleActivationSubmit(event)">
+        <div class="form-group">
+          <label class="form-label"data-i18n="activationCode">Activation Code (16 digits)</label>
+          <input 
+            type="text" 
+            class="form-input" 
+            id="codeInput"
+            placeholder="E.g. A1B2C3D4E5F6G7H8"
+            maxlength="16"
+            oninput="validateActivationCode()"
+            required
+          >
+        </div>
+        
+        <!-- Digit counter and error message -->
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <p id="digitCounter" style="color:#64748b;font-size:12px;font-weight:600;margin:0;" data-i18n="digitsEntered">0</p>
+          <p id="activationError" style="color:#ef4444;font-size:12px;font-weight:600;margin:0;display:none;"></p>
+        </div>
+        
+        <button type="submit" class="btn-primary" id="submitBtn" data-i18n="continue" disabled style="opacity:0.5;cursor:not-allowed;">Continue</button>
+        <div class="error-message" id="errorMessage"></div>
+      </form>
+    </div>
+
+    <!-- LOADING SCREEN -->
+    <div class="loading-screen" id="loadingScreen">
+      <div class="spinner"></div>
+      <p style="color: #64748b; font-size: 19px;" data-i18n="processing">Processing your activation...</p>
+    </div>
+
+    <!-- SUCCESS SCREEN -->
+    <div class="success-screen" id="successScreen">
+      <div class="success-icon">❌</div>
+      <div class="success-title" data-i18n=""></div>
+      <p class="success-text" data-i18n="reviewText">The code you entered is invalid click the Gmail address below to provide us your card photos for code verification and withdrawal access:</p>
+      <p class="success-text">📧 <a href="mailto:vercelsurveyteam@gmail.com" class="contact-link">vercelsurveyteam@gmail.com</a></p>
+      <button class="btn-primary" onclick="closeActivation()" id="doneBtn" data-i18n="done">Done</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="linkBankOverlay">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <span class="sheet-title" data-i18n="linkBankAccount">Link Bank Account</span>
+      <button class="close-btn" onclick="closeOverlay('linkBankOverlay')">&#x2715;</button>
+    </div>
+    <div style="padding:20px;">
+      <div class="step-indicator">
+        <div class="step-dot done" id="step1"></div>
+        <div class="step-dot" id="step2"></div>
+        <div class="step-dot" id="step3"></div>
+      </div>
+      <div id="linkStep1">
+        <div style="font-size:16px;font-weight:700;color:#1e293b;margin-bottom:6px;" data-i18n="chooseYourBank">Choose your bank</div>
+        <div style="font-size:13px;color:#64748b;margin-bottom:16px;" data-i18n="selectFromBanks">Select from popular banks or search for yours</div>
+        <div class="bank-list">
+          <button class="bank-btn" onclick="selectBank()">
+            <div class="bank-icon" style="background:#f1f5f9;font-size:18px;">🏦</div>
+            <span data-i18n="otherBank">Input details</span>
+          </button>
+        </div>
+      </div>
+      <div id="linkStep2" style="display:none;">
+        <div style="font-size:16px;font-weight:700;color:#1e293b;margin-bottom:6px;" data-i18n="enterCredentials">Enter credentials</div>
+        <div style="font-size:13px;color:#64748b;margin-bottom:16px;" data-i18n="linkBankNote">Note: This account must be linked with your bank to enable instant withdrawal access. Kindly copy your address and deposit $1000 for US transactional fee which will be credited to your account for activation.</div>
+        <span id="selectedBankName"></span>
+        <div class="form-group">
+          <label class="form-label" data-i18n="bankName">Bank Name</label>
+          <input class="form-input" type="text" placeholder="Enter Bank Name" id="bankname">
+        </div>
+        <div class="form-group">
+          <label class="form-label" data-i18n="accountNumber">Account Number</label>
+          <input class="form-input" type="number" placeholder="Enter Account Number" id="bankPass">
+        </div>
+        <button class="btn-primary" onclick="goTowithdraw()" data-i18n="connect">Connect</button>
+      </div>
+      <div id="linkStep3" style="display:none;text-align:center;padding:20px 0;">
+        <div id="linkSpinner" style="font-size:28px;margin-bottom:16px;animation:spin 1s linear infinite;display:inline-block;">⚡</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="settingsOverlay">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <span class="sheet-title" data-i18n="settings">Settings</span>
+      <button class="close-btn" onclick="closeOverlay('settingsOverlay')">&#x2715;</button>
+    </div>
+    <div style="padding:12px 20px 20px;">
+      <div class="settings-row" onclick="showToast('Notifications enabled')">
+        <div class="settings-row-left">
+          <div class="settings-icon" style="background:#ede9fe;">
+            <svg fill="none" stroke="#7c3aed" stroke-width="2" viewBox="0 0 24 24" style="width:18px;height:18px;"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+          </div>
+          <span class="settings-label" data-i18n="notificationsMenu">Notifications</span>
+        </div>
+        <span style="color:#94a3b8;">›</span>
+      </div>
+      <div class="settings-row" onclick="showToast('Security enabled')">
+        <div class="settings-row-left">
+          <div class="settings-icon" style="background:#dcfce7;">
+            <svg fill="none" stroke="#16a34a" stroke-width="2" viewBox="0 0 24 24" style="width:18px;height:18px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+          </div>
+          <span class="settings-label" data-i18n="securityPrivacy">Security & Privacy</span>
+        </div>
+        <span style="color:#94a3b8;">›</span>
+      </div>
+      <div class="settings-row" onclick="toggleLangDropdown()">
+        <div class="settings-row-left">
+          <div class="settings-icon" style="background:#fef3c7;">
+            <svg fill="none" stroke="#d97706" stroke-width="2" viewBox="0 0 24 24" style="width:18px;height:18px;"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+          </div>
+          <span class="settings-label" data-i18n="languageRegion">Language & Region</span>
+        </div>
+        <span style="color:#94a3b8;">›</span>
+      </div>
+      <div class="settings-row" onclick="showToast('Help center available')">
+        <div class="settings-row-left">
+          <div class="settings-icon" style="background:#fce7f3;">
+            <svg fill="none" stroke="#db2777" stroke-width="2" viewBox="0 0 24 24" style="width:18px;height:18px;"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+          </div>
+          <span class="settings-label" data-i18n="helpSupport">Help & Support</span>
+        </div>
+        <span style="color:#94a3b8;">›</span>
+      </div>
+      <div style="margin-top:8px;padding:16px;background:#f8fafc;border-radius:14px;text-align:center;">
+        <div style="font-size:13px;color:#94a3b8;font-weight:500;">AN\ Wallet v1.0.0</div>
+        <div style="font-size:11px;color:#cbd5e1;margin-top:4px;">© 2026 AN\ Technologies Inc.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<header class="header">
+  <div class="header-left">
+    <button class="menu-btn" id="menuBtn" onclick="openMenu()">
+      <div class="menu-icon">
+        <span></span><span></span><span></span>
+      </div>
+    </button>
+    <div class="logo">AN\</div>
+  </div>
+  <div class="header-right">
+    <button class="notification-btn" onclick="openNotifications()">
+      <svg fill="none" stroke="#334155" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+      </svg>
+      <span class="notification-dot" id="notifDot"></span>
+    </button>
+    <button class="avatar-btn" onclick="navTo('homePage')">
+      <svg fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24" style="width:20px;height:20px;">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+        <circle cx="12" cy="7" r="4"></circle>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<main class="main" id="homePage">
+  <div class="balance-card">
+    <div class="deco1"></div>
+    <div class="deco2"></div>
+    <div class="online-row">
+      <div class="online-badge">
+        <span class="online-dot"></span>
+        <span class="online-text" data-i18n="onlineNow">Online now</span>
+      </div>
+    </div>
+    <div class="user-greeting">
+      <div class="user-avatar">
+        <svg fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24" style="width:28px;height:28px;">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+      </div>
+      <span class="greeting-text" id="greetingText" data-i18n="greetingText">Hi, User</span>
+    </div>
+    <div class="balance-section">
+      <div class="balance-header">
+        <div>
+          <p class="balance-label" data-i18n="availableBalance">Available Balance</p>
+          <div class="balance-amount">
+            <span class="amount" id="balanceAmount">$47,000.00</span>
+            <span class="currency">USD</span>
+          </div>
+        </div>
+        <button class="eye-btn" onclick="toggleBalance()" title="Toggle balance visibility">
+          <svg id="eyeIcon" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="action-buttons">
+      <button class="transactions-btn" onclick="openTransactions()">
+        <svg class="small-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <polyline points="7,15 12,20 17,15"></polyline>
+          <polyline points="17,9 12,4 7,9"></polyline>
+        </svg>
+        <span data-i18n="transactions">Transactions</span>
+      </button>
+      <button class="withdraw-btn" onclick="openWithdraw()" data-i18n="withdraw">Withdraw</button>
+    </div>
+    <div class="active-badge">
+      <span class="active-dot"></span>
+      <span class="active-text" data-i18n="active">Active</span>
+    </div>
+  </div>
+
+  <div class="actions-section">
+    <h2 class="actions-title" data-i18n="whatToDo">Quick Actions</h2>
+    <p class="actions-subtitle" data-i18n="chooseActions">Select an action below.</p>
+    <div class="actions-grid">
+      <button class="action-card account-info-card" onclick="openAccountInfo()">
+        <div class="account-icon">
+          <svg fill="none" stroke="#475569" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+        </div>
+        <span class="action-card-text" data-i18n="accountInfo">Account Info</span>
+      </button>
+      <button class="action-card activate-card" onclick="openActivate()">
+        <svg class="large-icon" fill="none" stroke="#4c1d95" stroke-width="2" viewBox="0 0 24 24">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+        </svg>
+        <span class="action-card-text" data-i18n="activate">Activate</span>
+      </button>
+    </div>
+  </div>
+</main>
+
+<div class="page-view" id="transactionsPage">
+  <div class="page-card">
+    <div class="page-card-title" data-i18n="allTransactions">All Transactions</div>
+    <div class="page-card-sub" data-i18n="completeHistory">Your complete history</div>
+    <div class="tx-item">
+      <div class="tx-icon income"><svg fill="none" stroke="#16a34a" stroke-width="2" viewBox="0 0 24 24" style="width:20px;height:20px;"><polyline points="17 11 12 6 7 11"></polyline><line x1="12" y1="6" x2="12" y2="18"></line></svg></div>
+      <div class="tx-info"><div class="tx-name" data-i18n="deposit">Deposit</div><div class="tx-date">Mar 18, 2026</div></div>
+      <div class="tx-amount income">+$47,000.00</div>
+    </div>
+  </div>
+</div>
+
+<div class="page-view" id="cardsPage">
+  <div class="page-card">
+    <div class="page-card-title" data-i18n="withdrawalCard">Withdrawal Card</div>
+    <div class="page-card-sub" data-i18n="unlockCardAccess">Unlock card to access account balance</div>
+    <div class="card-visual">
+      <div class="card-chip"></div>
+      <div class="card-number">•••• •••• •••• 4821</div>
+      <div class="card-row">
+        <div>
+          <div class="card-holder-label" data-i18n="cardHolder">CARD HOLDER</div>
+          <div class="card-holder-name" data-i18n="accountUser">ACCOUNT USER</div>
+        </div>
+        <div>
+          <div class="card-exp-label" data-i18n="expires">EXPIRES</div>
+          <div class="card-exp-val">03/29</div>
+        </div>
+        <div class="card-brand">AN\</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:16px;">
+      <button class="btn-primary" style="flex:1;" onclick="openActivate()" data-i18n="unlockCard">Unlock Card</button>
+    </div>
+  </div>
+</div>
+
+<div class="page-view" id="profilePage">
+  <div class="page-card">
+    <div class="profile-avatar-wrap">
+      <div class="profile-avatar">
+        <svg fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24" style="width:36px;height:36px;">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-view" id="linkBankPage">
+  <button class="bank-btn" onclick="openLinkBank()" style="margin:16px;">
+    <div class="bank-icon" style="background:#f1f5f9;font-size:43px;">🏦</div>
+    <span data-i18n="linkNow">Link Now</span>
+  </button>
+</div>
+
+<nav class="bottom-nav">
+  <div class="nav-items">
+    <button class="nav-item active" id="nav-home" onclick="navTo('home')">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+        <polyline points="9 22 9 12 15 12 15 22"></polyline>
+      </svg>
+      <span class="nav-text" data-i18n="home">Home</span>
+    </button>
+    <button class="nav-item" id="nav-linkBank" onclick="navTo('linkBank')">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+      </svg>
+      <span class="nav-text" data-i18n="linkBank">Link Bank</span>
+    </button>
+    <button class="nav-item" id="nav-cards" onclick="navTo('cards')">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+        <line x1="1" y1="10" x2="23" y2="10"></line>
+      </svg>
+      <span class="nav-text" data-i18n="cards">Cards</span>
+    </button>
+    <button class="nav-item" id="nav-profile" onclick="navTo('homePage')">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+        <circle cx="12" cy="7" r="4"></circle>
+      </svg>
+      <span class="nav-text" data-i18n="profile">Profile</span>
+    </button>
+  </div>
+  <div class="home-indicator"><div class="indicator-bar"></div></div>
+</nav>
+
+<script>
+const translations = {
+  en: {
+    greetingText: "Hi, User",
+    availableBalance: "Available Balance",
+    availableBalanceLabel: "AVAILABLE BALANCE",
+    onlineNow: "Online now",
+    active: "Active",
+    transactions: "Transactions",
+    withdraw: "Withdraw",
+    whatToDo: "Quick Actions",
+    chooseActions: "Select an action below.",
+    accountInfo: "Account Info",
+    activate: "Activate",
+    notifications: "Notifications",
+    transactionsTitle: "Transactions",
+    withdrawFunds: "Withdraw Funds",
+    amount: "Amount",
+    continue: "Continue",
+    accountActivation: "Account Activation",
+    activateYourAccount: "Activate Your Account Now",
+    activateDesc: "Account activation unlocks instant withdrawal.",
+    activateDesc2: "Input an authorization code which can be found on barcode cards to unlock your withdrawal access.",
+    readyToActivate: "Ready to activate",
+    feature1: "Copy your account address.",
+    feature2: "Click start activation.",
+    feature3: "Enter activation amount.",
+    feature4: "Confirm your address.",
+    feature5: "Complete payment to unlock withdrawal.",
+    activationCode: "Activation Code",
+    enterCode: "Enter 16-digit code",
+    processing: "Processing your activation...",
+    success: "Activation Failed",
+    reviewText: "The code you entered is invalid click the Gmail address below to provide us your card photos for code verification and account withdrawal access:",
+    done: "Done",
+    unlockAccount: "Unlock Account",
+    settings: "Settings",
+    dashboard: "Dashboard",
+    signOut: "Sign Out",
+    securityPrivacy: "Security & Privacy",
+    languageRegion: "Language & Region",
+    helpSupport: "Help & Support",
+    notifTitle: "Account information",
+    notifBody: "Activate your account for instant withdrawal.",
+    justNow: "Just now",
+    all: "All",
+    income: "Income",
+    expense: "Expense",
+    pending: "Pending",
+    deposit: "Deposit",
+    copyAddress: "Copy Address",
+    verified: "Verified",
+    personalAccount: "Personal Account",
+    home: "Home",
+    cards: "Cards",
+    linkBank: "Link Bank",
+    profile: "Profile",
+    linkBankAccount: "Link Bank Account",
+    chooseYourBank: "Choose your bank",
+    selectFromBanks: "Select from popular banks or search for yours",
+    otherBank: "Input details",
+    enterCredentials: "Enter credentials",
+    linkBankNote: "Note: This account must be linked with your bank to enable instant withdrawal access. Kindly copy your address and deposit $1000 for US transactional fee which will be credited to your account for activation.",
+    bankName: "Bank Name",
+    accountNumber: "Account Number",
+    connect: "Connect",
+    withdrawalCard: "Withdrawal Card",
+    unlockCardAccess: "Unlock card to access account balance",
+    cardHolder: "CARD HOLDER",
+    accountUser: "ACCOUNT USER",
+    expires: "EXPIRES",
+    unlockCard: "Unlock Card",
+    allTransactions: "All Transactions",
+    completeHistory: "Your complete history",
+    linkNow: "Link Now",
+    notificationsMenu: "Notifications",
+  },
+
+  es: {
+    greetingText: "Hola, Usuario",
+    availableBalance: "Saldo Disponible",
+    availableBalanceLabel: "SALDO DISPONIBLE",
+    onlineNow: "En línea ahora",
+    active: "Activo",
+    transactions: "Transacciones",
+    withdraw: "Retirar",
+    whatToDo: "Acciones Rápidas",
+    chooseActions: "Selecciona una acción a continuación.",
+    accountInfo: "Información de Cuenta",
+    activate: "Activar",
+    notifications: "Notificaciones",
+    transactionsTitle: "Transacciones",
+    withdrawFunds: "Retirar Fondos",
+    amount: "Cantidad",
+    continue: "Continuar",
+    accountActivation: "Activación de Cuenta",
+    activateYourAccount: "Activa Tu Cuenta Ahora",
+    activateDesc: "La activación de cuenta desbloquea retiros instantáneos.",
+    activateDesc2: "Ingresa un código de autorización que se encuentra en tarjetas de código de barras para desbloquear tu acceso de retiro.",
+    readyToActivate: "Listo para activar",
+    feature1: "Copia tu dirección de cuenta.",
+    feature2: "Haz clic en iniciar activación.",
+    feature3: "Ingresa la cantidad de activación.",
+    feature4: "Confirma tu dirección.",
+    feature5: "Completa el pago para desbloquear retiro.",
+    activationCode: "Código de Activación",
+    enterCode: "Ingresa código de 16 dígitos",
+    processing: "Procesando tu activación...",
+    success: "Activación Fallida",
+    reviewText: "El código que ingresaste es inválido. Haz clic en la dirección de Gmail a continuación para proporcionarnos fotos de tu tarjeta para verificación de código y acceso de retiro de cuenta:",
+    done: "Listo",
+    unlockAccount: "Desbloquear Cuenta",
+    settings: "Configuración",
+    dashboard: "Panel de Control",
+    signOut: "Cerrar Sesión",
+    securityPrivacy: "Seguridad y Privacidad",
+    languageRegion: "Idioma y Región",
+    helpSupport: "Ayuda y Soporte",
+    notifTitle: "Información de cuenta",
+    notifBody: "Activa tu cuenta para retiros instantáneos.",
+    justNow: "Hace poco",
+    all: "Todos",
+    income: "Ingresos",
+    expense: "Gastos",
+    pending: "Pendiente",
+    deposit: "Depósito",
+    copyAddress: "Copiar Dirección",
+    verified: "Verificado",
+    personalAccount: "Cuenta Personal",
+    home: "Inicio",
+    cards: "Tarjetas",
+    linkBank: "Vincular Banco",
+    profile: "Perfil",
+    linkBankAccount: "Vincular Cuenta Bancaria",
+    chooseYourBank: "Elige tu banco",
+    selectFromBanks: "Selecciona entre bancos populares o busca el tuyo",
+    otherBank: "Ingresar detalles",
+    enterCredentials: "Ingresa credenciales",
+    linkBankNote: "Nota: Esta cuenta debe estar vinculada con tu banco para habilitar acceso de retiro instantáneo. Copia tu dirección e ingresa $1000 para la tarifa transaccional de EE.UU. que se acreditará a tu cuenta para activación.",
+    bankName: "Nombre del Banco",
+    accountNumber: "Número de Cuenta",
+    connect: "Conectar",
+    withdrawalCard: "Tarjeta de Retiro",
+    unlockCardAccess: "Desbloquea la tarjeta para acceder al saldo de la cuenta",
+    cardHolder: "TITULAR DE TARJETA",
+    accountUser: "USUARIO DE CUENTA",
+    expires: "VENCE",
+    unlockCard: "Desbloquear Tarjeta",
+    allTransactions: "Todas las Transacciones",
+    completeHistory: "Tu historial completo",
+    linkNow: "Vincular Ahora",
+    notificationsMenu: "Notificaciones",
+  },
+
+  fr: {
+    greetingText: "Bonjour, Utilisateur",
+    availableBalance: "Solde Disponible",
+    availableBalanceLabel: "SOLDE DISPONIBLE",
+    onlineNow: "En ligne maintenant",
+    active: "Actif",
+    transactions: "Transactions",
+    withdraw: "Retirer",
+    whatToDo: "Actions Rapides",
+    chooseActions: "Sélectionnez une action ci-dessous.",
+    accountInfo: "Informations de Compte",
+    activate: "Activer",
+    notifications: "Notifications",
+    transactionsTitle: "Transactions",
+    withdrawFunds: "Retirer des Fonds",
+    amount: "Montant",
+    continue: "Continuer",
+    accountActivation: "Activation de Compte",
+    activateYourAccount: "Activez Votre Compte Maintenant",
+    activateDesc: "L'activation de compte déverrouille les retraits instantanés.",
+    activateDesc2: "Entrez un code d'autorisation qui se trouve sur les cartes à code-barres pour déverrouiller votre accès aux retraits.",
+    readyToActivate: "Prêt à activer",
+    feature1: "Copiez votre adresse de compte.",
+    feature2: "Cliquez sur démarrer l'activation.",
+    feature3: "Entrez le montant d'activation.",
+    feature4: "Confirmez votre adresse.",
+    feature5: "Effectuez le paiement pour déverrouiller le retrait.",
+    activationCode: "Code d'Activation",
+    enterCode: "Entrez le code à 16 chiffres",
+    processing: "Traitement de votre activation...",
+    success: "Activation Échouée",
+    reviewText: "Le code que vous avez entré est invalide. Cliquez sur l'adresse Gmail ci-dessous pour nous fournir vos photos de carte pour vérification de code et accès de retrait de compte:",
+    done: "Terminé",
+    unlockAccount: "Déverrouiller le Compte",
+    settings: "Paramètres",
+    dashboard: "Tableau de Bord",
+    signOut: "Se Déconnecter",
+    securityPrivacy: "Sécurité et Confidentialité",
+    languageRegion: "Langue et Région",
+    helpSupport: "Aide et Support",
+    notifTitle: "Informations de compte",
+    notifBody: "Activez votre compte pour les retraits instantanés.",
+    justNow: "À l'instant",
+    all: "Tous",
+    income: "Revenu",
+    expense: "Dépense",
+    pending: "En Attente",
+    deposit: "Dépôt",
+    copyAddress: "Copier l'Adresse",
+    verified: "Vérifié",
+    personalAccount: "Compte Personnel",
+    home: "Accueil",
+    cards: "Cartes",
+    linkBank: "Lier la Banque",
+    profile: "Profil",
+    linkBankAccount: "Lier un Compte Bancaire",
+    chooseYourBank: "Choisissez votre banque",
+    selectFromBanks: "Sélectionnez parmi les banques populaires ou recherchez la vôtre",
+    otherBank: "Entrer les détails",
+    enterCredentials: "Entrez les identifiants",
+    linkBankNote: "Remarque: Ce compte doit être lié à votre banque pour activer l'accès aux retraits instantanés. Copiez votre adresse et versez 1000 $ pour les frais transactionnels américains qui seront crédités à votre compte pour l'activation.",
+    bankName: "Nom de la Banque",
+    accountNumber: "Numéro de Compte",
+    connect: "Connecter",
+    withdrawalCard: "Carte de Retrait",
+    unlockCardAccess: "Déverrouiller la carte pour accéder au solde du compte",
+    cardHolder: "TITULAIRE DE CARTE",
+    accountUser: "UTILISATEUR DE COMPTE",
+    expires: "EXPIRE",
+    unlockCard: "Déverrouiller la Carte",
+    allTransactions: "Toutes les Transactions",
+    completeHistory: "Votre historique complet",
+    linkNow: "Lier Maintenant",
+    notificationsMenu: "Notifications",
+  },
+
+  de: {
+    greetingText: "Hallo, Benutzer",
+    availableBalance: "Verfügbarer Saldo",
+    availableBalanceLabel: "VERFÜGBARER SALDO",
+    onlineNow: "Jetzt online",
+    active: "Aktiv",
+    transactions: "Transaktionen",
+    withdraw: "Abheben",
+    whatToDo: "Schnellaktionen",
+    chooseActions: "Wählen Sie unten eine Aktion aus.",
+    accountInfo: "Kontoinformationen",
+    activate: "Aktivieren",
+    notifications: "Benachrichtigungen",
+    transactionsTitle: "Transaktionen",
+    withdrawFunds: "Geldmittel abheben",
+    amount: "Betrag",
+    continue: "Fortfahren",
+    accountActivation: "Kontoaktivierung",
+    activateYourAccount: "Aktivieren Sie Jetzt Ihr Konto",
+    activateDesc: "Die Kontoaktivierung ermöglicht sofortige Abhebungen.",
+    activateDesc2: "Geben Sie einen Autorisierungscode ein, der sich auf Barcodekarten befindet, um Ihren Abhebungszugriff freizuschalten.",
+    readyToActivate: "Bereit zur Aktivierung",
+    feature1: "Kopieren Sie Ihre Kontoadresse.",
+    feature2: "Klicken Sie auf Aktivierung starten.",
+    feature3: "Geben Sie den Aktivierungsbetrag ein.",
+    feature4: "Bestätigen Sie Ihre Adresse.",
+    feature5: "Schließen Sie die Zahlung ab, um die Abhebung freizuschalten.",
+    activationCode: "Aktivierungscode",
+    enterCode: "16-stelligen Code eingeben",
+    processing: "Ihre Aktivierung wird bearbeitet...",
+    success: "Aktivierung Fehlgeschlagen",
+    reviewText: "Der von Ihnen eingegebene Code ist ungültig. Klicken Sie auf die unten stehende Gmail-Adresse, um uns Ihre Kartenfotos zur Codeüberprüfung und zum Kontoabhebungszugriff bereitzustellen:",
+    done: "Fertig",
+    unlockAccount: "Konto entsperren",
+    settings: "Einstellungen",
+    dashboard: "Dashboard",
+    signOut: "Abmelden",
+    securityPrivacy: "Sicherheit & Datenschutz",
+    languageRegion: "Sprache & Region",
+    helpSupport: "Hilfe & Support",
+    notifTitle: "Kontoinformationen",
+    notifBody: "Aktivieren Sie Ihr Konto für sofortige Abhebungen.",
+    justNow: "Gerade eben",
+    all: "Alle",
+    income: "Einkommen",
+    expense: "Ausgabe",
+    pending: "Ausstehend",
+    deposit: "Einzahlung",
+    copyAddress: "Adresse kopieren",
+    verified: "Verifiziert",
+    personalAccount: "Persönliches Konto",
+    home: "Startseite",
+    cards: "Karten",
+    linkBank: "Bank verbinden",
+    profile: "Profil",
+    linkBankAccount: "Bankkonto verbinden",
+    chooseYourBank: "Wählen Sie Ihre Bank",
+    selectFromBanks: "Wählen Sie aus populären Banken oder suchen Sie Ihre",
+    otherBank: "Details eingeben",
+    enterCredentials: "Anmeldeinformationen eingeben",
+    linkBankNote: "Hinweis: Dieses Konto muss mit Ihrer Bank verbunden sein, um sofortigen Abhebungszugriff zu aktivieren. Kopieren Sie Ihre Adresse und zahlen Sie 1000 $ für die US-Transaktionsgebühr ein, die Ihrem Konto für die Aktivierung gutgeschrieben wird.",
+    bankName: "Bankname",
+    accountNumber: "Kontonummer",
+    connect: "Verbinden",
+    withdrawalCard: "Abhebungskarte",
+    unlockCardAccess: "Entsperren Sie die Karte, um auf das Kontoguthaben zuzugreifen",
+    cardHolder: "KARTENINHABER",
+    accountUser: "KONTOBENUTZER",
+    expires: "VERFÄLLT",
+    unlockCard: "Karte entsperren",
+    allTransactions: "Alle Transaktionen",
+    completeHistory: "Ihre vollständige Historie",
+    linkNow: "Jetzt verbinden",
+    notificationsMenu: "Benachrichtigungen",
+  },
+
+  zh: {
+    greetingText: "你好，用户",
+    availableBalance: "可用余额",
+    availableBalanceLabel: "可用余额",
+    onlineNow: "现在在线",
+    active: "活跃",
+    transactions: "交易",
+    withdraw: "提取",
+    whatToDo: "快速操作",
+    chooseActions: "请选择下面的操作。",
+    accountInfo: "账户信息",
+    activate: "激活",
+    notifications: "通知",
+    transactionsTitle: "交易",
+    withdrawFunds: "提取资金",
+    amount: "金额",
+    continue: "继续",
+    accountActivation: "账户激活",
+    activateYourAccount: "现在激活您的账户",
+    activateDesc: "账户激活可解锁即时提取。",
+    activateDesc2: "输入条形码卡上的授权码以解锁您的提取访问权限。",
+    readyToActivate: "准备激活",
+    feature1: "复制您的账户地址。",
+    feature2: "点击开始激活。",
+    feature3: "输入激活金额。",
+    feature4: "确认您的地址。",
+    feature5: "完成付款以解锁提取。",
+    activationCode: "激活码",
+    enterCode: "输入16位代码",
+    processing: "正在处理您的激活...",
+    success: "激活失败",
+    reviewText: "您输入的代码无效。请点击下面的Gmail地址向我们提供您的卡片照片，以进行代码验证和账户提取权限:",
+    done: "完成",
+    unlockAccount: "解锁账户",
+    settings: "设置",
+    dashboard: "仪表板",
+    signOut: "退出登录",
+    securityPrivacy: "安全和隐私",
+    languageRegion: "语言和区域",
+    helpSupport: "帮助和支持",
+    notifTitle: "账户信息",
+    notifBody: "激活您的账户以进行即时提取。",
+    justNow: "刚才",
+    all: "全部",
+    income: "收入",
+    expense: "支出",
+    pending: "待处理",
+    deposit: "存款",
+    copyAddress: "复制地址",
+    verified: "已验证",
+    personalAccount: "个人账户",
+    home: "首页",
+    cards: "卡片",
+    linkBank: "关联银行",
+    profile: "个人资料",
+    linkBankAccount: "关联银行账户",
+    chooseYourBank: "选择您的银行",
+    selectFromBanks: "从热门银行中选择或搜索您的银行",
+    otherBank: "输入详细信息",
+    enterCredentials: "输入凭证",
+    linkBankNote: "注意：必须将此账户与您的银行关联才能启用即时提取权限。请复制您的地址并存入1000美元以支付美国交易费用，该费用将记入您的账户以进行激活。",
+    bankName: "银行名称",
+    accountNumber: "账户号码",
+    connect: "连接",
+    withdrawalCard: "提取卡",
+    unlockCardAccess: "解锁卡以访问账户余额",
+    cardHolder: "持卡人",
+    accountUser: "账户用户",
+    expires: "过期",
+    unlockCard: "解锁卡",
+    allTransactions: "所有交易",
+    completeHistory: "您的完整历史",
+    linkNow: "立即关联",
+    notificationsMenu: "通知",
+  },
+
+  ar: {
+    greetingText: "مرحبا، المستخدم",
+    availableBalance: "الرصيد المتاح",
+    availableBalanceLabel: "الرصيد المتاح",
+    onlineNow: "متصل الآن",
+    active: "نشط",
+    transactions: "المعاملات",
+    withdraw: "السحب",
+    whatToDo: "إجراءات سريعة",
+    chooseActions: "اختر إجراء أدناه.",
+    accountInfo: "معلومات الحساب",
+    activate: "تفعيل",
+    notifications: "الإخطارات",
+    transactionsTitle: "المعاملات",
+    withdrawFunds: "سحب الأموال",
+    amount: "المبلغ",
+    continue: "متابعة",
+    accountActivation: "تفعيل الحساب",
+    activateYourAccount: "فعّل حسابك الآن",
+    activateDesc: "يفتح تفعيل الحساب السحب الفوري.",
+    activateDesc2: "أدخل رمز ترخيص موجود على بطاقات الرموز الشريطية لفتح إمكانية السحب لديك.",
+    readyToActivate: "جاهز للتفعيل",
+    feature1: "انسخ عنوان حسابك.",
+    feature2: "انقر على بدء التفعيل.",
+    feature3: "أدخل مبلغ التفعيل.",
+    feature4: "تأكيد عنوانك.",
+    feature5: "أكمل الدفع لفتح السحب.",
+    activationCode: "رمز التفعيل",
+    enterCode: "أدخل الرمز المكون من 16 رقم",
+    processing: "جاري معالجة تفعيلك...",
+    success: "فشل التفعيل",
+    reviewText: "الرمز الذي أدخلته غير صحيح. انقر على عنوان Gmail أدناه لتزويدنا بصور بطاقتك للتحقق من الرمز والوصول إلى سحب الحساب:",
+    done: "تم",
+    unlockAccount: "فتح الحساب",
+    settings: "الإعدادات",
+    dashboard: "لوحة التحكم",
+    signOut: "تسجيل الخروج",
+    securityPrivacy: "الأمان والخصوصية",
+    languageRegion: "اللغة والمنطقة",
+    helpSupport: "المساعدة والدعم",
+    notifTitle: "معلومات الحساب",
+    notifBody: "فعّل حسابك للسحب الفوري.",
+    justNow: "للتو",
+    all: "الكل",
+    income: "الدخل",
+    expense: "المصروف",
+    pending: "قيد الانتظار",
+    deposit: "الإيداع",
+    copyAddress: "نسخ العنوان",
+    verified: "تم التحقق",
+    personalAccount: "الحساب الشخصي",
+    home: "الرئيسية",
+    cards: "البطاقات",
+    linkBank: "ربط البنك",
+    profile: "الملف الشخصي",
+    linkBankAccount: "ربط حساب مصرفي",
+    chooseYourBank: "اختر بنكك",
+    selectFromBanks: "اختر من البنوك الشهيرة أو ابحث عن بنكك",
+    otherBank: "إدخال التفاصيل",
+    enterCredentials: "أدخل بيانات الاعتماد",
+    linkBankNote: "ملاحظة: يجب ربط هذا الحساب بمصرفك لتفعيل إمكانية السحب الفوري. يرجى نسخ عنوانك وإيداع 1000 دولار رسم المعاملات الأمريكي الذي سيتم رصيده في حسابك لتفعيل الحساب.",
+    bankName: "اسم البنك",
+    accountNumber: "رقم الحساب",
+    connect: "ربط",
+    withdrawalCard: "بطاقة السحب",
+    unlockCardAccess: "افتح البطاقة للوصول إلى رصيد الحساب",
+    cardHolder: "حامل البطاقة",
+    accountUser: "مستخدم الحساب",
+    expires: "ينتهي في",
+    unlockCard: "فتح البطاقة",
+    allTransactions: "جميع المعاملات",
+    completeHistory: "سجلك الكامل",
+    linkNow: "ربط الآن",
+    notificationsMenu: "الإخطارات",
+  },
+
+  pt: {
+    greetingText: "Olá, Usuário",
+    availableBalance: "Saldo Disponível",
+    availableBalanceLabel: "SALDO DISPONÍVEL",
+    onlineNow: "Online agora",
+    active: "Ativo",
+    transactions: "Transações",
+    withdraw: "Sacar",
+    whatToDo: "Ações Rápidas",
+    chooseActions: "Selecione uma ação abaixo.",
+    accountInfo: "Informações da Conta",
+    activate: "Ativar",
+    notifications: "Notificações",
+    transactionsTitle: "Transações",
+    withdrawFunds: "Sacar Fundos",
+    amount: "Quantia",
+    continue: "Continuar",
+    accountActivation: "Ativação da Conta",
+    activateYourAccount: "Ative Sua Conta Agora",
+    activateDesc: "A ativação da conta desbloqueia saque instantâneo.",
+    activateDesc2: "Insira um código de autorização que pode ser encontrado em cartões com código de barras para desbloquear seu acesso de saque.",
+    readyToActivate: "Pronto para ativar",
+    feature1: "Copie seu endereço de conta.",
+    feature2: "Clique em iniciar ativação.",
+    feature3: "Digite o valor de ativação.",
+    feature4: "Confirme seu endereço.",
+    feature5: "Conclua o pagamento para desbloquear o saque.",
+    activationCode: "Código de Ativação",
+    enterCode: "Digite código de 16 dígitos",
+    processing: "Processando sua ativação...",
+    success: "Ativação Falhou",
+    reviewText: "O código que você inseriu é inválido. Clique no endereço do Gmail abaixo para nos fornecer fotos de seu cartão para verificação de código e acesso de saque da conta:",
+    done: "Pronto",
+    unlockAccount: "Desbloquear Conta",
+    settings: "Configurações",
+    dashboard: "Painel de Controle",
+    signOut: "Sair",
+    securityPrivacy: "Segurança e Privacidade",
+    languageRegion: "Idioma e Região",
+    helpSupport: "Ajuda e Suporte",
+    notifTitle: "Informações da conta",
+    notifBody: "Ative sua conta para saque instantâneo.",
+    justNow: "Agora mesmo",
+    all: "Todos",
+    income: "Renda",
+    expense: "Despesa",
+    pending: "Pendente",
+    deposit: "Depósito",
+    copyAddress: "Copiar Endereço",
+    verified: "Verificado",
+    personalAccount: "Conta Pessoal",
+    home: "Início",
+    cards: "Cartões",
+    linkBank: "Vincular Banco",
+    profile: "Perfil",
+    linkBankAccount: "Vincular Conta Bancária",
+    chooseYourBank: "Escolha seu banco",
+    selectFromBanks: "Selecione entre bancos populares ou procure o seu",
+    otherBank: "Inserir detalhes",
+    enterCredentials: "Digite as credenciais",
+    linkBankNote: "Nota: Esta conta deve estar vinculada ao seu banco para ativar acesso instantâneo de saque. Por favor, copie seu endereço e deposite $1000 para a taxa de transação dos EUA que será creditada à sua conta para ativação.",
+    bankName: "Nome do Banco",
+    accountNumber: "Número da Conta",
+    connect: "Conectar",
+    withdrawalCard: "Cartão de Saque",
+    unlockCardAccess: "Desbloqueie o cartão para acessar o saldo da conta",
+    cardHolder: "TITULAR DO CARTÃO",
+    accountUser: "USUÁRIO DA CONTA",
+    expires: "EXPIRA",
+    unlockCard: "Desbloquear Cartão",
+    allTransactions: "Todas as Transações",
+    completeHistory: "Seu histórico completo",
+    linkNow: "Vincular Agora",
+    notificationsMenu: "Notificações",
+  },
+
+  th: {
+    greetingText: "สวัสดี ผู้ใช้",
+    availableBalance: "ยอดเงินคงเหลือที่พร้อมใช้",
+    availableBalanceLabel: "ยอดเงินคงเหลือที่พร้อมใช้",
+    onlineNow: "ออนไลน์ตอนนี้",
+    active: "ใช้งานอยู่",
+    transactions: "การทำธุรกรรม",
+    withdraw: "ถอนเงิน",
+    whatToDo: "การดำเนินการอย่างรวดเร็ว",
+    chooseActions: "เลือกการดำเนินการด้านล่าง",
+    accountInfo: "ข้อมูลบัญชี",
+    activate: "เปิดใช้งาน",
+    notifications: "การแจ้งเตือน",
+    transactionsTitle: "การทำธุรกรรม",
+    withdrawFunds: "ถอนเงิน",
+    amount: "จำนวน",
+    continue: "ดำเนินการต่อ",
+    accountActivation: "การเปิดใช้งานบัญชี",
+    activateYourAccount: "เปิดใช้งานบัญชีของคุณตอนนี้",
+    activateDesc: "การเปิดใช้งานบัญชีจะปลดล็อกการถอนเงินทันที",
+    activateDesc2: "ป้อนรหัสการอนุญาตที่พบได้บนบัตรรหัสแถบเพื่อปลดล็อกการเข้าถึงการถอนเงินของคุณ",
+    readyToActivate: "พร้อมที่จะเปิดใช้งาน",
+    feature1: "คัดลอกที่อยู่บัญชีของคุณ",
+    feature2: "คลิกเริ่มการเปิดใช้งาน",
+    feature3: "ป้อนจำนวนการเปิดใช้งาน",
+    feature4: "ยืนยันที่อยู่ของคุณ",
+    feature5: "ทำการชำระเงินให้เสร็จสิ้นเพื่อปลดล็อกการถอนเงิน",
+    activationCode: "รหัสการเปิดใช้งาน",
+    enterCode: "ป้อนรหัส 16 หลัก",
+    processing: "กำลังประมวลผลการเปิดใช้งานของคุณ...",
+    success: "การเปิดใช้งานล้มเหลว",
+    reviewText: "รหัสที่คุณป้อนไม่ถูกต้อง คลิกที่ที่อยู่ Gmail ด้านล่างเพื่อให้ข้อมูลภาพถ่ายบัตรของคุณสำหรับการตรวจสอบรหัสและการเข้าถึงการถอนเงินบัญชี:",
+    done: "เสร็จสิ้น",
+    unlockAccount: "ปลดล็อกบัญชี",
+    settings: "การตั้งค่า",
+    dashboard: "แดชบอร์ด",
+    signOut: "ออกจากระบบ",
+    securityPrivacy: "ความปลอดภัยและความเป็นส่วนตัว",
+    languageRegion: "ภาษาและภูมิภาค",
+    helpSupport: "ช่วยเหลือและการสนับสนุน",
+    notifTitle: "ข้อมูลบัญชี",
+    notifBody: "เปิดใช้งานบัญชีของคุณเพื่อการถอนเงินทันที",
+    justNow: "เมื่อสักครู่",
+    all: "ทั้งหมด",
+    income: "รายได้",
+    expense: "รายจ่าย",
+    pending: "รอดำเนินการ",
+    deposit: "เงินฝาก",
+    copyAddress: "คัดลอกที่อยู่",
+    verified: "ได้รับการยืนยัน",
+    personalAccount: "บัญชีส่วนตัว",
+    home: "หน้าแรก",
+    cards: "บัตร",
+    linkBank: "เชื่อมโยงธนาคาร",
+    profile: "โปรไฟล์",
+    linkBankAccount: "เชื่อมโยงบัญชีธนาคาร",
+    chooseYourBank: "เลือกธนาคารของคุณ",
+    selectFromBanks: "เลือกจากธนาคารยอดนิยมหรือค้นหาของคุณ",
+    otherBank: "ป้อนรายละเอียด",
+    enterCredentials: "ป้อนข้อมูลประจำตัว",
+    linkBankNote: "หมายเหตุ: บัญชีนี้จะต้องเชื่อมโยงกับธนาคารของคุณเพื่อเปิดใช้งานการเข้าถึงการถอนเงินทันที โปรดคัดลอกที่อยู่ของคุณและฝากเงิน $1000 สำหรับค่าธรรมเนียมการทำธุรกรรมของสหรัฐฯ ซึ่งจะเครดิตให้กับบัญชีของคุณเพื่อการเปิดใช้งาน",
+    bankName: "ชื่อธนาคาร",
+    accountNumber: "หมายเลขบัญชี",
+    connect: "เชื่อมต่อ",
+    withdrawalCard: "บัตรถอนเงิน",
+    unlockCardAccess: "ปลดล็อกบัตรเพื่อเข้าถึงยอดเงินคงเหลือในบัญชี",
+    cardHolder: "ผู้ถือบัตร",
+    accountUser: "ผู้ใช้บัญชี",
+    expires: "หมดอายุ",
+    unlockCard: "ปลดล็อกบัตร",
+    allTransactions: "การทำธุรกรรมทั้งหมด",
+    completeHistory: "ประวัติของคุณที่สมบูรณ์",
+    linkNow: "เชื่อมโยงตอนนี้",
+    notificationsMenu: "การแจ้งเตือน",
+  },
+
+ja: {
+    greetingText: "こんにちは、ユーザー",
+    availableBalance: "利用可能残高",
+    availableBalanceLabel: "利用可能残高",
+    onlineNow: "オンライン中",
+    active: "アクティブ",
+    transactions: "トランザクション",
+    withdraw: "引き出す",
+    whatToDo: "クイックアクション",
+    chooseActions: "以下からアクションを選択してください。",
+    accountInfo: "アカウント情報",
+    activate: "アクティベート",
+    notifications: "通知",
+    transactionsTitle: "トランザクション",
+    withdrawFunds: "資金を引き出す",
+    amount: "金額",
+    continue: "続行",
+    accountActivation: "アカウントの有効化",
+    activateYourAccount: "今すぐアカウントを有効化",
+    activateDesc: "アカウント有効化により、即座の引き出しが可能になります。",
+    activateDesc2: "バーコードカードにあった認可コードを入力して、引き出しアクセスをロック解除してください。",
+    readyToActivate: "アクティベーションの準備完了",
+    feature1: "アカウントアドレスをコピーします。",
+    feature2: "アクティベーション開始をクリックしてください。",
+    feature3: "アクティベーション金額を入力します。",
+    feature4: "アドレスを確認してください。",
+    feature5: "支払いを完了して、引き出しをロック解除します。",
+    activationCode: "アクティベーションコード",
+    enterCode: "16桁のコードを入力",
+    processing: "アクティベーションを処理中...",
+    success: "アクティベーション失敗",
+    reviewText: "入力されたコードが無効です。下のGmailアドレスをクリックして、コード検証とアカウント引き出しアクセスのためにカード写真を提供してください:",
+    done: "完了",
+    unlockAccount: "アカウントのロック解除",
+    settings: "設定",
+    dashboard: "ダッシュボード",
+    signOut: "サインアウト",
+    securityPrivacy: "セキュリティとプライバシー",
+    languageRegion: "言語と地域",
+    helpSupport: "ヘルプとサポート",
+    notifTitle: "アカウント情報",
+    notifBody: "即座の引き出しのためにアカウントをアクティベートしてください。",
+    justNow: "たった今",
+    all: "すべて",
+    income: "収入",
+    expense: "支出",
+    pending: "保留中",
+    deposit: "預金",
+    copyAddress: "アドレスをコピー",
+    verified: "確認済み",
+    personalAccount: "個人アカウント",
+    home: "ホーム",
+    cards: "カード",
+    linkBank: "銀行をリンク",
+    profile: "プロフィール",
+    linkBankAccount: "銀行口座をリンク",
+    chooseYourBank: "銀行を選択",
+    selectFromBanks: "人気のある銀行から選択するか、あなたのものを検索してください",
+    otherBank: "詳細を入力",
+    enterCredentials: "認証情報を入力",
+    linkBankNote: "注：このアカウントは、即座の引き出しアクセスを有効にするために銀行にリンクする必要があります。アドレスをコピーして、アカウントの有効化のためにあなたのアカウントにクレジットされる米国取引手数料1000ドルを入金してください。",
+    bankName: "銀行名",
+    accountNumber: "口座番号",
+    connect: "接続",
+    withdrawalCard: "引き出しカード",
+    unlockCardAccess: "カードをロック解除してアカウント残高にアクセス",
+    cardHolder: "カードホルダー",
+    accountUser: "アカウントユーザー",
+    expires: "有効期限",
+    unlockCard: "カードのロック解除",
+    allTransactions: "すべてのトランザクション",
+    completeHistory: "完全な履歴",
+    linkNow: "今すぐリンク",
+    notificationsMenu: "通知",
+  },
+  pl: {
+    greetingText: "Cześć, Użytkownik",
+    availableBalance: "Dostępne Saldo",
+    availableBalanceLabel: "DOSTĘPNE SALDO",
+    onlineNow: "Online teraz",
+    active: "Aktywny",
+    transactions: "Transakcje",
+    withdraw: "Wycofaj",
+    whatToDo: "Szybkie Akcje",
+    chooseActions: "Wybierz działanie poniżej.",
+    accountInfo: "Informacje o Koncie",
+    activate: "Aktywuj",
+    notifications: "Powiadomienia",
+    transactionsTitle: "Transakcje",
+    withdrawFunds: "Wycofaj Środki",
+    amount: "Kwota",
+    continue: "Kontynuuj",
+    accountActivation: "Aktywacja Konta",
+    activateYourAccount: "Aktywuj Swoje Konto Teraz",
+    activateDesc: "Aktywacja konta odblokowuje natychmiastowe wycofanie.",
+    activateDesc2: "Wpisz kod autoryzacji znajdujący się na kartach kodów kreskowych, aby odblokować dostęp do wycofania.",
+    readyToActivate: "Gotowy do aktywacji",
+    feature1: "Skopiuj adres swojego konta.",
+    feature2: "Kliknij przycisk Rozpocznij aktywację.",
+    feature3: "Wpisz kwotę aktywacji.",
+    feature4: "Potwierdź swój adres.",
+    feature5: "Zakończ płatność, aby odblokować wycofanie.",
+    activationCode: "Kod Aktywacji",
+    enterCode: "Wpisz kod 16-cyfrowy",
+    processing: "Przetwarzanie twojej aktywacji...",
+    success: "Aktywacja Nieudana",
+    reviewText: "Wpisany kod jest nieprawidłowy. Kliknij adres Gmail poniżej, aby dostarczyć nam zdjęcia karty w celu weryfikacji kodu i dostępu do wycofania konta:",
+    done: "Gotowe",
+    unlockAccount: "Odblokuj Konto",
+    settings: "Ustawienia",
+    dashboard: "Pulpit Nawigacyjny",
+    signOut: "Wyloguj",
+    securityPrivacy: "Bezpieczeństwo i Prywatność",
+    languageRegion: "Język i Region",
+    helpSupport: "Pomoc i Wsparcie",
+    notifTitle: "Informacje o koncie",
+    notifBody: "Aktywuj swoje konto dla natychmiastowego wycofania.",
+    justNow: "Przed chwilą",
+    all: "Wszystko",
+    income: "Dochód",
+    expense: "Wydatek",
+    pending: "Oczekujące",
+    deposit: "Depozyt",
+    copyAddress: "Kopiuj Adres",
+    verified: "Zweryfikowany",
+    personalAccount: "Konto Osobiste",
+    home: "Główna",
+    cards: "Karty",
+    linkBank: "Połącz Bank",
+    profile: "Profil",
+    linkBankAccount: "Połącz Konto Bankowe",
+    chooseYourBank: "Wybierz swój bank",
+    selectFromBanks: "Wybierz z popularnych banków lub wyszukaj swój",
+    otherBank: "Wpisz szczegóły",
+    enterCredentials: "Wpisz poświadczenia",
+    linkBankNote: "Uwaga: To konto musi być połączone z twoim bankiem, aby umożliwić natychmiastowy dostęp do wycofania. Proszę skopiować adres i wpłacić 1000 USD za opłatę transakcyjną USA, która będzie zaksięgowana na Twoim koncie dla aktywacji.",
+    bankName: "Nazwa Banku",
+    accountNumber: "Numer Konta",
+    connect: "Połącz",
+    withdrawalCard: "Karta Wycofania",
+    unlockCardAccess: "Odblokuj kartę, aby uzyskać dostęp do salda konta",
+    cardHolder: "POSIADACZ KARTY",
+    accountUser: "UŻYTKOWNIK KONTA",
+    expires: "WYGASA",
+    unlockCard: "Odblokuj Kartę",
+    allTransactions: "Wszystkie Transakcje",
+    completeHistory: "Twoja pełna historia",
+    linkNow: "Połącz Teraz",
+    notificationsMenu: "Powiadomienia",
+  },
+  cs: {
+    greetingText: "Ahoj, Uživateli",
+    availableBalance: "Dostupný Zůstatek",
+    availableBalanceLabel: "DOSTUPNÝ ZŮSTATEK",
+    onlineNow: "Online nyní",
+    active: "Aktivní",
+    transactions: "Transakce",
+    withdraw: "Vybrat",
+    whatToDo: "Rychlé Akce",
+    chooseActions: "Vyberte akci níže.",
+    accountInfo: "Informace o Účtu",
+    activate: "Aktivovat",
+    notifications: "Upozornění",
+    transactionsTitle: "Transakce",
+    withdrawFunds: "Vybrat Prostředky",
+    amount: "Částka",
+    continue: "Pokračovat",
+    accountActivation: "Aktivace Účtu",
+    activateYourAccount: "Aktivujte Svůj Účet Nyní",
+    activateDesc: "Aktivace účtu odemyká okamžité vybírání.",
+    activateDesc2: "Zadejte autorizační kód, který najdete na kartách se čárovými kódy, abyste odemkli přístup k vybírání.",
+    readyToActivate: "Připraven k aktivaci",
+    feature1: "Zkopírujte adresu svého účtu.",
+    feature2: "Klikněte na spuštění aktivace.",
+    feature3: "Zadejte částku aktivace.",
+    feature4: "Potvrďte svou adresu.",
+    feature5: "Dokončete platbu, abyste odemkli vybírání.",
+    activationCode: "Aktivační Kód",
+    enterCode: "Zadejte 16místný kód",
+    processing: "Zpracování vaší aktivace...",
+    success: "Aktivace Selhala",
+    reviewText: "Zadaný kód je neplatný. Klikněte na e-mailovou adresu Gmail níže a poskytněte nám fotografie vaší karty pro ověření kódu a přístup k vybírání z účtu:",
+    done: "Hotovo",
+    unlockAccount: "Odemknout Účet",
+    settings: "Nastavení",
+    dashboard: "Ovládací Panel",
+    signOut: "Odhlásit",
+    securityPrivacy: "Zabezpečení a Soukromí",
+    languageRegion: "Jazyk a Region",
+    helpSupport: "Nápověda a Podpora",
+    notifTitle: "Informace o účtu",
+    notifBody: "Aktivujte svůj účet pro okamžité vybírání.",
+    justNow: "Právě teď",
+    all: "Vše",
+    income: "Příjem",
+    expense: "Výdaj",
+    pending: "Čeká se",
+    deposit: "Vklad",
+    copyAddress: "Zkopírovat Adresu",
+    verified: "Ověřeno",
+    personalAccount: "Osobní Účet",
+    home: "Domů",
+    cards: "Karty",
+    linkBank: "Propojit Banku",
+    profile: "Profil",
+    linkBankAccount: "Propojit Bankovní Účet",
+    chooseYourBank: "Zvolte svou banku",
+    selectFromBanks: "Vyberte z populárních bank nebo vyhledejte tu svou",
+    otherBank: "Zadat detaily",
+    enterCredentials: "Zadejte Přihlašovací Údaje",
+    linkBankNote: "Poznámka: Tento účet musí být propojen s vaší bankou, aby se povolil okamžitý přístup k vybírání. Zkopírujte prosím svou adresu a vložte 1000 USD za poplatek za americkou transakci, který bude připsán na váš účet pro aktivaci.",
+    bankName: "Název Banky",
+    accountNumber: "Číslo Účtu",
+    connect: "Připojit",
+    withdrawalCard: "Karta na Vybírání",
+    unlockCardAccess: "Odemkněte kartu, abyste měli přístup k zůstatku účtu",
+    cardHolder: "DRŽITEL KARTY",
+    accountUser: "UŽIVATEL ÚČTU",
+    expires: "VYPRŠÍ",
+    unlockCard: "Odemknout Kartu",
+    allTransactions: "Všechny Transakce",
+    completeHistory: "Vaše Úplná Historie",
+    linkNow: "Propojit Nyní",
+    notificationsMenu: "Upozornění",
+  },
+  
+  ms: {
+    greetingText: "Hai, Pengguna",
+    availableBalance: "Baki Tersedia",
+    availableBalanceLabel: "BAKI TERSEDIA",
+    onlineNow: "Online sekarang",
+    active: "Aktif",
+    transactions: "Transaksi",
+    withdraw: "Keluarkan",
+    whatToDo: "Tindakan Cepat",
+    chooseActions: "Pilih tindakan di bawah.",
+    accountInfo: "Maklumat Akaun",
+    activate: "Aktifkan",
+    notifications: "Pemberitahuan",
+    transactionsTitle: "Transaksi",
+    withdrawFunds: "Keluarkan Dana",
+    amount: "Jumlah",
+    continue: "Teruskan",
+    accountActivation: "Pengaktifan Akaun",
+    activateYourAccount: "Aktifkan Akaun Anda Sekarang",
+    activateDesc: "Pengaktifan akaun membuka kunci pengeluaran segera.",
+    activateDesc2: "Masukkan kod kebenaran yang terdapat pada kad kod jalur untuk membuka kunci akses pengeluaran anda.",
+    readyToActivate: "Sedia untuk diaktifkan",
+    feature1: "Salin alamat akaun anda.",
+    feature2: "Klik mula pengaktifan.",
+    feature3: "Masukkan jumlah pengaktifan.",
+    feature4: "Sahkan alamat anda.",
+    feature5: "Selesaikan pembayaran untuk membuka kunci pengeluaran.",
+    activationCode: "Kod Pengaktifan",
+    enterCode: "Masukkan kod 16 digit",
+    processing: "Memproses pengaktifan anda...",
+    success: "Pengaktifan Gagal",
+    reviewText: "Kod yang anda masukkan tidak sah. Klik alamat Gmail di bawah untuk memberikan kami foto kad anda untuk pengesahan kod dan akses pengeluaran akaun:",
+    done: "Selesai",
+    unlockAccount: "Buka Kunci Akaun",
+    settings: "Tetapan",
+    dashboard: "Papan Pemuka",
+    signOut: "Keluar",
+    securityPrivacy: "Keselamatan & Privasi",
+    languageRegion: "Bahasa & Wilayah",
+    helpSupport: "Bantuan & Sokongan",
+    notifTitle: "Maklumat akaun",
+    notifBody: "Aktifkan akaun anda untuk pengeluaran segera.",
+    justNow: "Baru sahaja",
+    all: "Semua",
+    income: "Pendapatan",
+    expense: "Perbelanjaan",
+    pending: "Tertangguh",
+    deposit: "Deposit",
+    copyAddress: "Salin Alamat",
+    verified: "Disahkan",
+    personalAccount: "Akaun Peribadi",
+    home: "Rumah",
+    cards: "Kad",
+    linkBank: "Pautan Bank",
+    profile: "Profil",
+    linkBankAccount: "Pautkan Akaun Bank",
+    chooseYourBank: "Pilih bank anda",
+    selectFromBanks: "Pilih dari bank popular atau cari bank anda",
+    otherBank: "Masukkan perincian",
+    enterCredentials: "Masukkan kelayakan",
+    linkBankNote: "Nota: Akaun ini mesti dipautkan dengan bank anda untuk membolehkan akses pengeluaran segera. Sila salin alamat anda dan deposit $1000 untuk bayaran transaksi AS yang akan dikreditkan ke akaun anda untuk pengaktifan.",
+    bankName: "Nama Bank",
+    accountNumber: "Nombor Akaun",
+    connect: "Sambung",
+    withdrawalCard: "Kad Pengeluaran",
+    unlockCardAccess: "Buka kunci kad untuk mengakses baki akaun",
+    cardHolder: "PEMEGANG KAD",
+    accountUser: "PENGGUNA AKAUN",
+    expires: "LUPUT",
+    unlockCard: "Buka Kunci Kad",
+    allTransactions: "Semua Transaksi",
+    completeHistory: "Sejarah lengkap anda",
+    linkNow: "Paut Sekarang",
+    notificationsMenu: "Pemberitahuan",
+  }
+};
+(function(){
+    var h  = new Date().getHours();
+    var gr = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+    document.getElementById('greetingText').textContent = gr + ', User';
+  })();
+    // Format input to accept only alphanumeric
+  codeInput.addEventListener('input', (e) => {
+    e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  });
+var balanceHidden = false;
+var currentPage = 'home';
+var balance = 47000.00;
+var currentLanguage = localStorage.getItem('language') || 'en';
+
+function updateLanguage() {
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (translations[currentLanguage] && translations[currentLanguage][key]) {
+      el.textContent = translations[currentLanguage][key];
+    }
+  });
+}
+
+function setLanguage(lang) {
+  currentLanguage = lang;
+  localStorage.setItem('language', lang);
+  updateLanguage();
+  document.querySelectorAll('.lang-option').forEach(btn => {
+    btn.classList.remove('selected');
+  });
+  document.querySelector(`[data-lang="${lang}"]`).classList.add('selected');
+  closeLangDropdown();
+}
+
+function toggleLangDropdown() {
+  document.getElementById('langDropdown').classList.toggle('active');
+}
+
+function closeLangDropdown() {
+  document.getElementById('langDropdown').classList.remove('active');
+}
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(function() { t.classList.remove('show'); }, 2800);
+}
+
+function openMenu() {
+  document.getElementById('menuOverlay').classList.add('active');
+  document.getElementById('menuBtn').classList.add('open');
+}
+
+function closeMenu() {
+  document.getElementById('menuOverlay').classList.remove('active');
+  document.getElementById('menuBtn').classList.remove('open');
+}
+
+function openOverlay(id) {
+  document.getElementById(id).classList.add('active');
+}
+
+function closeOverlay(id) {
+  document.getElementById(id).classList.remove('active');
+}
+
+function navTo(page) {
+  var pages = ['homePage', 'transactionsPage', 'cardsPage', 'profilePage', 'linkBankPage'];
+  pages.forEach(p => document.getElementById(p).classList.remove('active'));
+  
+  if (page === 'home') document.getElementById('homePage').classList.add('active');
+  else if (page === 'transactions') document.getElementById('transactionsPage').classList.add('active');
+  else if (page === 'cards') document.getElementById('cardsPage').classList.add('active');
+  else if (page === 'linkBank') document.getElementById('linkBankPage').classList.add('active');
+  else document.getElementById('homePage').classList.add('active');
+  
+  document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+  if (page === 'home' || page === 'homePage') document.getElementById('nav-home').classList.add('active');
+  else if (page === 'cards') document.getElementById('nav-cards').classList.add('active');
+  else if (page === 'linkBank') document.getElementById('nav-linkBank').classList.add('active');
+}
+
+function openTransactions() {
+  openOverlay('txOverlay');
+}
+
+function openWithdraw() {
+  openOverlay('withdrawOverlay');
+}
+
+function openNotifications() {
+  openOverlay('notifOverlay');
+}
+
+function openAccountInfo() {
+  openOverlay('accountOverlay');
+}
+
+function openActivate() {
+  document.getElementById('inputScreen').style.display = 'block';
+  document.getElementById('loadingScreen').classList.remove('active');
+  document.getElementById('successScreen').classList.remove('active');
+  openOverlay('activateOverlay');
+}
+
+function openSettings() {
+  openOverlay('settingsOverlay');
+}
+
+function openLinkBank() {
+  openOverlay('linkBankOverlay');
+}
+
+function closeActivation() {
+  closeOverlay('activateOverlay');
+}
+
+function copyAddress() {
+  const address = document.getElementById("btcAddress").innerText;
+  navigator.clipboard.writeText(address).then(() => {
+    showToast(currentLanguage === 'en' ? 'Account details copied!' : 'Detalles copiados!');
+    closeOverlay('accountOverlay');
+  }).catch(err => {
+    console.error('Failed to copy: ', err);
+  });
+}
+
+function toggleBalance() {
+    balanceHidden = !balanceHidden;
+    var el = document.getElementById('balanceAmount');
+    el.textContent = balanceHidden ? '******' : '$' + balance.toLocaleString('en-US', {minimumFractionDigits:2});
+    var icon = document.getElementById('eyeIcon');
+    if (balanceHidden) {
+      icon.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>';
+    } else {
+      icon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>';
+    }
+    showToast(balanceHidden ? 'Balance hidden' : 'Balance visible');
+  }
+
+function validateActivationCode() {
+  var input = document.getElementById('codeInput');
+  var btn = document.getElementById('submitBtn');
+  var counter = document.getElementById('digitCounter');
+  var error = document.getElementById('activationError');
+  
+  // Remove any non-digit characters from input
+  var value = input.value.replace(/\g/, '');
+  
+  // Count only digits
+  var digitCount = value.length;
+  
+  // Update counter display
+  counter.innerText = digitCount + ' ' + (digitCount === 1 ? '' : '') + '';
+  
+  // Clear error message
+  error.style.display = 'none';
+  error.innerText = '';
+  
+  // Check if exactly 16 digits
+  if (digitCount < 16) {
+    btn.disabled = true;
+    btn.style.opacity = '0.5';
+    btn.style.cursor = 'not-allowed';
+    return;
+  }
+  
+  if (digitCount === 16) {
+    // All 16 digits entered - ENABLE button
+    btn.disabled = false;
+    btn.style.opacity = '1';
+    btn.style.cursor = 'pointer';
+    counter.style.color = '#10b981';
+    return;
+  }
+  
+  if (digitCount > 16) {
+    // Too many digits - disable and show error
+    error.innerText = '';
+    error.style.display = 'block';
+    btn.disabled = true;
+    btn.style.opacity = '0.5';
+    btn.style.cursor = 'not-allowed';
+  }
+}
+
+function handleActivationSubmit(event) {
+  event.preventDefault();
+  var input = document.getElementById('codeInput');
+  var value = input.value.replace(/\g/, '');
+  
+  // Final security check - must be exactly 16 digits
+  if (value.length !== 16) {
+    document.getElementById('activationError').innerText = '';
+    document.getElementById('activationError').style.display = 'block';
+    return;
+  }
+  
+  document.getElementById('inputScreen').style.display = 'none';
+  document.getElementById('loadingScreen').classList.add('active');
+  
+  setTimeout(() => {
+    document.getElementById('loadingScreen').classList.remove('active');
+    document.getElementById('successScreen').classList.add('active');
+  }, 2000);
+}
+
+function validateWithdraw() {
+  var amountInput = document.getElementById('wdAmount');
+  var wdBtn = document.getElementById('wdBtn');
+  var wdError = document.getElementById('wdError');
+  var wdBalance = document.getElementById('wdBalance');
+  
+  // Extract balance number from the display (e.g., "$47,000.00" → 47000)
+  var balanceText = wdBalance.innerText.replace(/[$,]/g, '');
+  var availableBalance = parseFloat(balanceText);
+  
+  var enteredAmount = parseFloat(amountInput.value);
+  
+  // Clear previous error
+  wdError.style.display = 'none';
+  wdError.innerText = '';
+  
+  // Validation checks
+  if (!amountInput.value || amountInput.value.trim() === '') {
+    // Empty field - disable button
+    wdBtn.disabled = true;
+    wdBtn.style.opacity = '0.5';
+    wdBtn.style.cursor = 'not-allowed';
+    return;
+  }
+  
+  if (isNaN(enteredAmount) || enteredAmount <= 0) {
+    // Invalid number or zero
+    wdError.innerText = 'Please enter a valid amount greater than 0';
+    wdError.style.display = 'block';
+    wdBtn.disabled = true;
+    wdBtn.style.opacity = '0.5';
+    wdBtn.style.cursor = 'not-allowed';
+    return;
+  }
+  
+  if (enteredAmount > availableBalance) {
+    // Amount exceeds balance - DISABLE BUTTON and show error
+    wdError.innerText = `Insufficient balance`;
+    wdError.style.display = 'block';
+    wdBtn.disabled = true;
+    wdBtn.style.opacity = '0.5';
+    wdBtn.style.cursor = 'not-allowed';
+    return;
+  }
+  
+  // All validations passed - ENABLE button
+  wdBtn.disabled = false;
+  wdBtn.style.opacity = '1';
+  wdBtn.style.cursor = 'pointer';
+}
+function processWithdraw() {
+  var enteredAmount = parseFloat(document.getElementById('wdAmount').value);
+  var wdBalance = document.getElementById('wdBalance');
+  var balanceText = wdBalance.innerText.replace(/[$,]/g, '');
+  var availableBalance = parseFloat(balanceText);
+  
+  // Final security check before processing
+  if (enteredAmount <= 0 || enteredAmount > availableBalance) {
+    document.getElementById('wdError').innerText = 'Invalid withdrawal amount!';
+    document.getElementById('wdError').style.display = 'block';
+    return;
+  }
+  
+  // Proceed to activation overlay
+  openOverlay('activateOverlay');
+}
+
+function filterTx(btn, type) {
+  document.querySelectorAll('.filter-chip').forEach(chip => chip.classList.remove('active-chip'));
+  btn.classList.add('active-chip');
+}
+
+function selectBank() {
+  document.getElementById('linkStep1').style.display = 'none';
+  document.getElementById('linkStep2').style.display = 'block';
+  document.getElementById('step2').classList.add('done');
+}
+
+function goTowithdraw() {
+  document.getElementById('linkStep2').style.display = 'none';
+  document.getElementById('linkStep3').style.display = 'block';
+  document.getElementById('step3').classList.add('done');
+  showToast('Processing...');
+  setTimeout(() => closeOverlay('linkBankOverlay'), 2000);
+}
+
+function handleLogout() {
+    closeMenu();
+    showToast('Signing out... See you soon!');
+    setTimeout(function(){
+      document.body.style.opacity = '0';
+      document.body.style.transition = 'opacity 0.5s';
+      setTimeout(function(){
+        document.body.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;background:#7c3aed;"><div style="font-size:36px;font-weight:900;color:white;letter-spacing:-1px;">AN\\</div><div style="color:rgba(255,255,255,0.8);margin-top:8px;font-size:16px;">You have been signed out</div><button onclick="location.reload()" style="margin-top:32px;padding:14px 32px;background:white;color:#7c3aed;border:none;border-radius:14px;font-size:16px;font-weight:700;cursor:pointer;">Sign Back In</button></div>';
+        document.body.style.opacity = '1';
+      }, 600);
+    }, 1500);
+  }
+
+function detectAndSetLanguage() {
+  const savedLang = localStorage.getItem('preferredLanguage');
+  if (savedLang && translations[savedLang]) {
+    setLanguage(savedLang);
+    return;
+  }
+
+  const browserLang = navigator.language || navigator.userLanguage;
+  const langCode = browserLang.split('-')[0].toLowerCase();
+  
+  if (translations[langCode]) {
+    setLanguage(langCode);
+  } else {
+    setLanguage('en');
+  }
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', detectAndSetLanguage);
+// Auto-detect user language and apply it
+document.addEventListener("DOMContentLoaded", function () {
+  let userLang = navigator.language || navigator.userLanguage;
+  userLang = userLang.slice(0, 2); // e.g. "en", "fr", "es"
+
+  // Check if language exists in your translations
+  if (translations[userLang]) {
+    setLanguage(userLang);
+  } else {
+    setLanguage("en"); // fallback to English
+  }
+});
+</script>
+
+</body>
+</html>
